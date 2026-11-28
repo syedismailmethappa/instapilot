@@ -1,5 +1,10 @@
-from django.urls import path
+from django.contrib import admin
+from django.urls import path, include
 
-from .views import instagram_webhook
-
-urlpatterns = [path("instagram/", instagram_webhook, name="instagram_webhook")]
+urlpatterns = [
+    path("admin/", admin.site.urls),
+    path(
+        "api/v1/instagram/",
+        include("instagram.urls")
+    ),
+]
