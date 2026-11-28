@@ -1,0 +1,236 @@
+services:
+  - type: keyvalue
+    name: instapilot-redis
+    region: singapore
+    plan: 256mb
+    ipAllowList: []
+    maxmemoryPolicy: noeviction
+    persistenceMode: journal-snapshot
+
+  - type: web
+    name: instapilot-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    region: singapore
+    plan: 0.5c-512mb
+    healthCheckPath: /api/health/
+    dockerCommand: >-
+      sh -c 'python manage.py migrate --noinput &&
+      python manage.py collectstatic --noinput &&
+      python manage.py seed_plans &&
+      daphne -b 0.0.0.0 -p "$PORT" config.asgi:application'
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings.production
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: FIELD_ENCRYPTION_KEY
+        generateValue: true
+      - key: DJANGO_ALLOWED_HOSTS
+        fromService:
+          type: web
+          name: instapilot-api
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
+      - key: DATABASE_URL
+        fromDatabase:
+          name: instapilot-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: instapilot-redis
+          property: connectionString
+      - key: CELERY_BROKER_URL
+        fromService:
+          type: keyvalue
+          name: instapilot-redis
+          property: connectionString
+      - key: CELERY_RESULT_BACKEND
+        fromService:
+          type: keyvalue
+          name: instapilot-redis
+          property: connectionString
+      - key: FRONTEND_URL
+        value: https://instapilot-web.onrender.com
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://instapilot-web.onrender.com
+      - key: DJANGO_CSRF_TRUSTED_ORIGINS
+        value: https://instapilot-api.onrender.com,https://instapilot-web.onrender.com
+      - key: SECURE_SSL_REDIRECT
+        value: "true"
+      - key: INSTAGRAM_APP_ID
+        sync: false
+      - key: INSTAGRAM_APP_SECRET
+        sync: false
+      - key: META_APP_SECRET
+        sync: false
+      - key: INSTAGRAM_REDIRECT_URI
+        value: https://instapilot-api.onrender.com/api/v1/instagram/callback/
+      - key: INSTAGRAM_WEBHOOK_VERIFY_TOKEN
+        sync: false
+      - key: INSTAGRAM_GRAPH_API_VERSION
+        value: v22.0
+      - key: INSTAGRAM_OAUTH_SCOPES
+        value: instagram_business_basic,instagram_business_manage_messages
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ANTHROPIC_DEFAULT_MODEL
+        value: claude-sonnet-4-5
+      - key: ANTHROPIC_MAX_TOKENS
+        value: "1024"
+
+  - type: worker
+    name: instapilot-worker
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    region: singapore
+    plan: 0.5c-512mb
+    dockerCommand: celery -A config worker -l info --concurrency=2
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings.production
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        fromService:
+          type: web
+          name: instapilot-api
+          envVarKey: DJANGO_SECRET_KEY
+      - key: FIELD_ENCRYPTION_KEY
+        fromService:
+          type: web
+          name: instapilot-api
+          envVarKey: FIELD_ENCRYPTION_KEY
+      - key: DJANGO_ALLOWED_HOSTS
+        fromService:
+          type: web
+          name: instapilot-api
+          envVarKey: DJANGO_ALLOWED_HOSTS
+      - key: DATABASE_URL
+        fromDatabase:
+          name: instapilot-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: instapilot-redis
+          property: connectionString
+      - key: CELERY_BROKER_URL
+        fromService:
+          type: keyvalue
+          name: instapilot-redis
+          property: connectionString
+      - key: CELERY_RESULT_BACKEND
+        fromService:
+          type: keyvalue
+          name: instapilot-redis
+          property: connectionString
+      - key: ANTHROPIC_API_KEY
+        fromService:
+          type: web
+          name: instapilot-api
+          envVarKey: ANTHROPIC_API_KEY
+      - key: INSTAGRAM_APP_ID
+        fromService:
+          type: web
+          name: instapilot-api
+          envVarKey: INSTAGRAM_APP_ID
+      - key: INSTAGRAM_APP_SECRET
+        fromService:
+          type: web
+          name: instapilot-api
+          envVarKey: INSTAGRAM_APP_SECRET
+      - key: META_APP_SECRET
+        fromService:
+          type: web
+          name: instapilot-api
+          envVarKey: META_APP_SECRET
+      - key: INSTAGRAM_GRAPH_API_VERSION
+        value: v22.0
+      - key: INSTAGRAM_OAUTH_SCOPES
+        value: instagram_business_basic,instagram_business_manage_messages
+      - key: ANTHROPIC_DEFAULT_MODEL
+        value: claude-sonnet-4-5
+      - key: ANTHROPIC_MAX_TOKENS
+        value: "1024"
+
+  - type: worker
+    name: instapilot-beat
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    region: singapore
+    plan: 0.5c-512mb
+    dockerCommand: celery -A config beat -l info
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings.production
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        fromService:
+          type: web
+          name: instapilot-api
+          envVarKey: DJANGO_SECRET_KEY
+      - key: FIELD_ENCRYPTION_KEY
+        fromService:
+          type: web
+          name: instapilot-api
+          envVarKey: FIELD_ENCRYPTION_KEY
+      - key: DJANGO_ALLOWED_HOSTS
+        fromService:
+          type: web
+          name: instapilot-api
+          envVarKey: DJANGO_ALLOWED_HOSTS
+      - key: DATABASE_URL
+        fromDatabase:
+          name: instapilot-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: instapilot-redis
+          property: connectionString
+      - key: CELERY_BROKER_URL
+        fromService:
+          type: keyvalue
+          name: instapilot-redis
+          property: connectionString
+      - key: CELERY_RESULT_BACKEND
+        fromService:
+          type: keyvalue
+          name: instapilot-redis
+          property: connectionString
+
+  - type: web
+    name: instapilot-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_ORIGIN
+        fromService:
+          type: web
+          name: instapilot-api
+          envVarKey: RENDER_EXTERNAL_URL
+
+databases:
+  - name: instapilot-db
+    databaseName: instapilot
+    user: instapilot
+    postgresMajorVersion: "16"
+    plan: 0.1c-256mb
+    region: singapore
+    ipAllowList: []
