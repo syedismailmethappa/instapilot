@@ -16,7 +16,7 @@ class Command(BaseCommand):
             ("business-annual", "Business", 399900 * 10, Plan.Interval.ANNUAL, EntitlementDefaults.BUSINESS, 31),
         ]
         for slug, name, amount, interval, ents, order in specs:
-            Plan.objects.update_or_create(
+            Plan.objects.get_or_create(
                 slug=slug,
                 defaults={
                     "name": name,

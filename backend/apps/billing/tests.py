@@ -2,7 +2,9 @@ import hashlib
 import hmac
 import json
 
+from django.core.management import call_command
 from django.test import override_settings
+from django.test import TestCase
 from django.utils import timezone
 from datetime import timedelta
 from rest_framework.test import APITestCase
@@ -11,6 +13,23 @@ from apps.billing.models import BillingEvent, Plan, Subscription
 from apps.billing.providers.razorpay_provider import RazorpayProvider
 from apps.billing.services import expire_due_trials
 from apps.organizations.models import Organization
+
+
+class SeedPlansCommandTests(TestCase):
+    def test_seed_does_not_overwrite_existing_plan_customizations(self):
+        Plan.objects.create(
+            slug="starter-monthly",
+            name="Custom Starter",
+            amount_subunit=77700,
+            is_active=False,
+        )
+
+        call_command("seed_plans")
+
+        plan = Plan.objects.get(slug="starter-monthly")
+        self.assertEqual(plan.name, "Custom Starter")
+        self.assertEqual(plan.amount_subunit, 77700)
+        self.assertFalse(plan.is_active)
 
 
 class BillingTests(APITestCase):

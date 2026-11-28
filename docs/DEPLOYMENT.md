@@ -20,7 +20,7 @@ PostgreSQL and Redis ports must not be published on the public internet.
 2. Set `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS` to the real domain.
 3. Provision TLS (Let’s Encrypt / cloud load balancer). Terminate TLS at Nginx or the load balancer.
 4. Run `python manage.py migrate` and `python manage.py collectstatic`.
-5. Run `python manage.py seed_plans` once, then edit prices in admin.
+5. Run `python manage.py seed_plans` to create the default plans. The command preserves existing plan edits, so it is safe to rerun during deployment.
 6. Configure Meta and Razorpay webhook URLs to HTTPS endpoints.
 7. Schedule database backups (`pg_dump`) off-host.
 8. Ship logs to a log aggregator; do not log tokens, passwords, or payment secrets.
