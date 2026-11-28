@@ -55,11 +55,20 @@ services:
           name: instapilot-redis
           property: connectionString
       - key: FRONTEND_URL
-        value: https://instapilot-web.onrender.com
+        fromService:
+          type: web
+          name: instapilot-web
+          envVarKey: RENDER_EXTERNAL_URL
       - key: CORS_ALLOWED_ORIGINS
-        value: https://instapilot-web.onrender.com
+        fromService:
+          type: web
+          name: instapilot-web
+          envVarKey: RENDER_EXTERNAL_URL
       - key: DJANGO_CSRF_TRUSTED_ORIGINS
-        value: https://instapilot-api.onrender.com,https://instapilot-web.onrender.com
+        fromService:
+          type: web
+          name: instapilot-web
+          envVarKey: RENDER_EXTERNAL_URL
       - key: SECURE_SSL_REDIRECT
         value: "true"
       - key: INSTAGRAM_APP_ID
