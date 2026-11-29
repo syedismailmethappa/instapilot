@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     "apps.notifications",
     "apps.audit_logs",
     "apps.platform_admin",
+    
 ]
 
 MIDDLEWARE = [

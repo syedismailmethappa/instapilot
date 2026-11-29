@@ -48,24 +48,3 @@ import os
 from django.http import HttpResponse
 from django.views.decorators.csrf import csrf_exempt
 
-@csrf_exempt
-def instagram_webhook(request):
-
-    if request.method == "GET":
-        mode = request.GET.get("hub.mode")
-        token = request.GET.get("hub.verify_token")
-        challenge = request.GET.get("hub.challenge")
-
-        verify_token = os.environ.get(
-            "INSTAGRAM_WEBHOOK_VERIFY_TOKEN"
-        )
-
-        if mode == "subscribe" and token == verify_token:
-            return HttpResponse(challenge, status=200)
-
-        return HttpResponse("Verification failed", status=403)
-
-    if request.method == "POST":
-        return HttpResponse("EVENT_RECEIVED", status=200)
-
-    return HttpResponse(status=405)

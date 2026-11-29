@@ -1,4 +1,4 @@
-from .base import *  # noqa: F403
+from .base import * 
 
 DEBUG = True
 if not FIELD_ENCRYPTION_KEY:  # noqa: F405
