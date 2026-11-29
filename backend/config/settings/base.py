@@ -246,9 +246,10 @@ LOGGING = {
     "root": {"handlers": ["console"], "level": "INFO"},
 }
 
-# django.contrib.postgres is listed so production can use SearchVector; SQLite tests skip those lookups.
-if DATABASES["default"]["ENGINE"].endswith("sqlite3"):
-    INSTALLED_APPS = [a for a in INSTALLED_APPS if a != "django.contrib.postgres"]
-
-    STATIC_URL = "/static/"
-STATIC_ROOT = BASE_DIR / "staticfiles"
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": BASE_DIR / "db.sqlite3",
+    }
+}
+    
