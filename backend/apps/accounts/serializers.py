@@ -60,16 +60,22 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
         return value
 
 
+
 class LoginSerializer(TokenObtainPairSerializer):
+    username_field = "email"
+
     def validate(self, attrs):
         data = super().validate(attrs)
+
         request = self.context.get("request")
+
         log_event(
             action="account.login",
             user=self.user,
             organization=self.user.active_organization,
             ip_address=request.META.get("REMOTE_ADDR") if request else None,
         )
+
         return data
 
     @classmethod
