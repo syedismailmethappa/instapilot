@@ -10,7 +10,7 @@ ROOT_DIR = BASE_DIR.parent
 env = environ.Env(
     DJANGO_DEBUG=(bool, False),
     DJANGO_ALLOWED_HOSTS=(list, ["insta-tm56.onrender.com", "localhost", "127.0.0.1"]),
-    CORS_ALLOWED_ORIGINS=(list, ["http://localhost:5173", "http://127.0.0.1:5173"]),
+    CORS_ALLOWED_ORIGINS=(list, ["http://localhost:5173", "http://127.0.0.1:5173", "https://instapilot-nknd.onrender.com",]),
     TRIAL_DAYS=(int, 30),
 )
 
