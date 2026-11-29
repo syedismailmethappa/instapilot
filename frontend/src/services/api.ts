@@ -1,23 +1,36 @@
+
 import axios from "axios";
 
 const renderApiOrigin = import.meta.env.VITE_API_ORIGIN?.replace(/\/+$/, "");
+
 const defaultApiBase = renderApiOrigin
   ? `${renderApiOrigin}/api/v1`
-  : window.location.hostname === "127.0.0.1"
+  : import.meta.env.DEV
     ? "http://127.0.0.1:8000/api/v1"
-    : "http://localhost:8000/api/v1";
+    : "";
+
+const apiBaseURL =
+  import.meta.env.VITE_API_BASE_URL || defaultApiBase;
+
+if (!apiBaseURL) {
+  throw new Error("Missing VITE_API_ORIGIN or VITE_API_BASE_URL");
+}
 
 const api = axios.create({
-  baseURL:
-    import.meta.env.VITE_API_BASE_URL ||
-    defaultApiBase,
+  baseURL: apiBaseURL,
+  headers: {
+    "Content-Type": "application/json",
+    Accept: "application/json",
+  },
 });
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("access");
+
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+
   return config;
 });
 
@@ -25,18 +38,36 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const original = error.config;
-    if (error.response?.status === 401 && !original._retry) {
+
+    if (
+      error.response?.status === 401 &&
+      original &&
+      !original._retry
+    ) {
       original._retry = true;
+
       const refresh = localStorage.getItem("refresh");
+
       if (refresh) {
         try {
           const { data } = await axios.post(
             `${api.defaults.baseURL}/auth/token/refresh/`,
             { refresh },
+            {
+              headers: {
+                "Content-Type": "application/json",
+              },
+            }
           );
+
           localStorage.setItem("access", data.access);
-          if (data.refresh) localStorage.setItem("refresh", data.refresh);
+
+          if (data.refresh) {
+            localStorage.setItem("refresh", data.refresh);
+          }
+
           original.headers.Authorization = `Bearer ${data.access}`;
+
           return api(original);
         } catch {
           localStorage.removeItem("access");
@@ -45,8 +76,9 @@ api.interceptors.response.use(
         }
       }
     }
+
     return Promise.reject(error);
-  },
+  }
 );
 
 export default api;
