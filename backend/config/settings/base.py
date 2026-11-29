@@ -7,13 +7,29 @@ import environ
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 ROOT_DIR = BASE_DIR.parent
 
+import environ
+
 env = environ.Env(
     DJANGO_DEBUG=(bool, False),
-    DJANGO_ALLOWED_HOSTS=(list, ["insta-tm56.onrender.com", "localhost", "127.0.0.1"]),
-    CORS_ALLOWED_ORIGINS=(list, ["http://localhost:5173", "http://127.0.0.1:5173", "https://instapilot-nknd.onrender.com",]),
+    DJANGO_ALLOWED_HOSTS=(
+        list,
+        ["insta-tm56.onrender.com", "localhost", "127.0.0.1"],
+    ),
+    CORS_ALLOWED_ORIGINS=(
+        list,
+        [
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "https://instapilot-nknd.onrender.com",
+        ],
+    ),
     TRIAL_DAYS=(int, 30),
 )
 
+DEBUG = env("DJANGO_DEBUG")
+ALLOWED_HOSTS = env("DJANGO_ALLOWED_HOSTS")
+CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
+TRIAL_DAYS = env("TRIAL_DAYS")
 env_file = ROOT_DIR / ".env"
 if env_file.exists():
     environ.Env.read_env(str(env_file))
@@ -64,6 +80,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
