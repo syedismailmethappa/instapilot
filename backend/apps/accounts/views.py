@@ -147,3 +147,10 @@ class ResendVerificationView(APIView):
             return Response({"detail": "Email already verified."})
         send_verification_email(request.user)
         return Response({"detail": "Verification email sent."})
+from django.http import JsonResponse
+
+def health(request):
+    return JsonResponse({
+        "status": "ok",
+        "service": "instapilot-ai"
+    })
