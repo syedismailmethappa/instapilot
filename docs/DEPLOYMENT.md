@@ -14,6 +14,36 @@
 
 PostgreSQL and Redis ports must not be published on the public internet.
 
+## Render Blueprint
+
+1. Connect the repository to Render and deploy the Blueprint from `render.yaml`.
+   It creates the PostgreSQL database, Redis service, API, Celery workers, and
+   static frontend.
+2. Set `FIELD_ENCRYPTION_KEY` on `instapilot-api` to a valid Fernet key. Generate
+   one with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
+   The workers inherit this value from the API service. Do not rotate it after
+   Instagram credentials have been saved unless those credentials are re-encrypted.
+3. Supply the `sync: false` provider secrets in Render. Instagram and Anthropic
+   credentials are needed only for those integrations. Configure SMTP
+   (`EMAIL_BACKEND`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`,
+   `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, and `DEFAULT_FROM_EMAIL`) on both the
+   API and worker services to deliver verification and password-reset emails;
+   the default console backend does not deliver email externally.
+4. Confirm the frontend build uses the API service URL from `VITE_API_ORIGIN`.
+   The Blueprint wires this value automatically; if configuring services
+   manually, set it to `https://<api-service>.onrender.com` before the frontend
+   build. `CORS_ALLOWED_ORIGINS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, and
+   `FRONTEND_URL` must match the deployed frontend origin.
+5. Wait for the API health check at `https://<api-service>.onrender.com/api/health/`
+   to pass, then open the frontend and test signup and sign-in. Migrations,
+   static collection, and plan seeding run when the API starts.
+6. Configure a custom domain and provider webhooks only after confirming the
+   Render service URLs. Set backups for the Render PostgreSQL database.
+
+The API requires a persistent `DATABASE_URL`; production settings reject SQLite
+to prevent accounts and other data from disappearing on redeploy. Accounts
+created in an earlier SQLite-backed deployment are not transferred automatically.
+
 ## Production checklist
 
 1. Set `DJANGO_DEBUG=false` and a strong `DJANGO_SECRET_KEY`.

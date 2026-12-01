@@ -1,6 +1,8 @@
+import hashlib
+import json
+
 from django.conf import settings
 from django.http import HttpResponse
-from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
@@ -27,9 +29,6 @@ def instagram_webhook(request):
     if not verify_meta_signature(raw, signature):
         return Response({"detail": "Invalid signature"}, status=403)
 
-    import hashlib
-    import json
-
     payload = json.loads(raw.decode() or "{}")
     event_key = hashlib.sha256(raw).hexdigest()
     event, created = WebhookEvent.objects.get_or_create(
@@ -44,7 +43,4 @@ def instagram_webhook(request):
 
     process_instagram_event.delay(str(event.id))
     return Response({"status": "accepted"})
-import os
-from django.http import HttpResponse
-from django.views.decorators.csrf import csrf_exempt
 

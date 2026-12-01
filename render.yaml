@@ -29,7 +29,7 @@ services:
       - key: DJANGO_SECRET_KEY
         generateValue: true
       - key: FIELD_ENCRYPTION_KEY
-        generateValue: true
+        sync: false
       - key: DJANGO_ALLOWED_HOSTS
         fromService:
           type: web
