@@ -21,8 +21,9 @@ before building the frontend.
 ## Render Blueprint
 
 1. Connect the repository to Render and deploy the Blueprint from `render.yaml`.
-   It creates Redis, the API, and the static frontend. The API uses an
-   ephemeral SQLite file; no separate database service or paid disk is used.
+   It creates Redis, the API, and the static frontend. Configure `DATABASE_URL`
+   on the API service with your PostgreSQL connection URL; the Blueprint does
+   not create a database service.
 2. Set `FIELD_ENCRYPTION_KEY` on `instapilot-api` to a valid Fernet key. Generate
    one with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
    Do not rotate it after Instagram credentials have been saved unless those
@@ -46,23 +47,16 @@ before building the frontend.
 6. Configure a custom domain and provider webhooks only after confirming the
    Render service URLs.
 
-The Render SQLite database is configured as
-`sqlite:////app/db.sqlite3` in the API container. This does not survive service
-replacement or redeployment, so registered accounts and other data can be lost.
-Use this only for a temporary demo; use persistent PostgreSQL for real users.
-Separate Celery worker and beat services are omitted because they cannot share
-this SQLite file. Task `.delay()` calls execute synchronously in the API;
-scheduled Celery beat jobs do not run. For full background processing or
-horizontal scaling, use PostgreSQL with separate workers instead.
+If `DATABASE_URL` is configured as SQLite, the database file is inside the API
+container and does not survive service replacement or redeployment. Use
+persistent PostgreSQL for real users. The Blueprint does not create separate
+Celery worker and beat services; task `.delay()` calls execute synchronously in
+the API, and scheduled Celery beat jobs do not run.
 
 ### Render health and static-site troubleshooting
 
-- Confirm Django reports `django.db.backends.sqlite3` and the database path is
-  `/app/db.sqlite3`, configured by `DATABASE_URL=sqlite:////app/db.sqlite3`.
-- This SQLite file is ephemeral. Do not use it for production accounts or data
-  that must survive a Render service replacement or redeployment.
-- Do not run separate Celery worker or beat services against SQLite; their
-  filesystems are separate from the API container.
+- Confirm Django is using PostgreSQL for persistent production data. If using
+  SQLite temporarily, its `/app/db.sqlite3` file is ephemeral.
 - The API service is not the website: `GET /` may return 404 by design. Set the
   Render API service's health check path to `/api/health/`; it should return
   HTTP 200 with `{"status":"ok","service":"instapilot-ai"}`.

@@ -1,13 +1,13 @@
 # Deploying to Render
 
-The repository includes a Render Blueprint at `render.yaml`. It provisions the frontend, Django API, Celery worker, Celery Beat, PostgreSQL, and Redis-compatible Key Value service.
+The repository includes a Render Blueprint at `render.yaml`. It provisions the frontend, Django API, and Redis-compatible Key Value service. Configure `DATABASE_URL` with a PostgreSQL connection URL; the Blueprint does not provision PostgreSQL.
 
 ## Deploy
 
 1. Push the repository to GitHub.
 2. In Render, choose **New → Blueprint** and connect the InstaPilot repository.
-3. Select the branch containing `render.yaml` and review the Blueprint resources. The API, workers, Postgres, and Key Value use paid plans; check Render's current pricing before creating them.
-4. Provide the prompted secrets for the Instagram Login App ID/secret, Meta App Secret, webhook verify token, and Anthropic API key. Render generates Django's secret key and the Fernet encryption key.
+3. Select the branch containing `render.yaml` and review the Blueprint resources. Check Render's current pricing before creating them.
+4. Provide the prompted `DATABASE_URL` for PostgreSQL and the secrets for the Instagram Login App ID/secret, Meta App Secret, webhook verify token, and Anthropic API key. Render generates Django's secret key and the Fernet encryption key.
 5. Create the Blueprint and wait for the services to finish their first deploy.
 
 The frontend URL, CORS origin, and CSRF trusted origin are linked to Render's actual static-site URL in `render.yaml`, so generated `onrender.com` hostnames are supported automatically. `DJANGO_SETTINGS_MODULE` must remain `config.settings.production`; this keeps `DEBUG` disabled. If you created services manually instead of syncing the Blueprint, set `FRONTEND_URL`, `CORS_ALLOWED_ORIGINS`, and `DJANGO_CSRF_TRUSTED_ORIGINS` to the exact HTTPS frontend origin shown by Render, then redeploy the API.

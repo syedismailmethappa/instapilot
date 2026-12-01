@@ -27,7 +27,7 @@ services:
       - key: FIELD_ENCRYPTION_KEY
         sync: false
       - key: DATABASE_URL
-        value: sqlite:////app/db.sqlite3
+        sync: false
       - key: CELERY_TASK_ALWAYS_EAGER
         value: "true"
       - key: CELERY_TASK_EAGER_PROPAGATES
