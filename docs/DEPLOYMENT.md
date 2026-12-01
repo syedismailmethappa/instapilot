@@ -13,6 +13,10 @@
 - `nginx` public HTTP/HTTPS
 
 PostgreSQL and Redis ports must not be published on the public internet.
+The frontend uses the same-origin `/api/v1` path by default outside local
+development, which works through the provided Nginx proxy. If the frontend and
+API are hosted on separate origins, set `VITE_API_ORIGIN` to the API origin
+before building the frontend.
 
 ## Render Blueprint
 

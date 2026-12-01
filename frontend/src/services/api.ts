@@ -1,11 +1,16 @@
 import axios from "axios";
 
 const renderApiOrigin = import.meta.env.VITE_API_ORIGIN?.replace(/\/+$/, "");
+const isLocalDevelopment = ["localhost", "127.0.0.1"].includes(
+  window.location.hostname,
+);
+const localApiHost =
+  window.location.hostname === "127.0.0.1" ? "127.0.0.1" : "localhost";
 const defaultApiBase = renderApiOrigin
   ? `${renderApiOrigin}/api/v1`
-  : window.location.hostname === "127.0.0.1"
-    ? "http://127.0.0.1:8000/api/v1"
-    : "http://localhost:8000/api/v1";
+  : isLocalDevelopment
+    ? `http://${localApiHost}:8000/api/v1`
+    : "/api/v1";
 
 const api = axios.create({
   baseURL:
