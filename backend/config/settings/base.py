@@ -274,3 +274,13 @@ LOGGING = {
     "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "verbose"}},
     "root": {"handlers": ["console"], "level": "INFO"},
 }
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': 'instapilot_db',
+        'USER': 'postgres',
+        'PASSWORD': 'Ismail09042005@',
+        'HOST': '127.0.0.1',
+        'PORT': '5432',
+    }
+}
