@@ -40,10 +40,13 @@ if backend_env.exists():
 SECRET_KEY = env("DJANGO_SECRET_KEY", default="dev-only-change-me")
 DEBUG = env("DJANGO_DEBUG")
 ALLOWED_HOSTS = env("DJANGO_ALLOWED_HOSTS")
-CSRF_TRUSTED_ORIGINS = env.list(
-    "DJANGO_CSRF_TRUSTED_ORIGINS",
-    default=["http://localhost:5173", "http://localhost:8000"],
-)
+CSRF_TRUSTED_ORIGINS = [
+    origin.rstrip("/")
+    for origin in env.list(
+        "DJANGO_CSRF_TRUSTED_ORIGINS",
+        default=["http://localhost:5173", "http://localhost:8000"],
+    )
+]
 
 INSTALLED_APPS = [
     "daphne",
@@ -142,7 +145,9 @@ MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
+CORS_ALLOWED_ORIGINS = [
+    origin.rstrip("/") for origin in env.list("CORS_ALLOWED_ORIGINS")
+]
 CORS_ALLOW_CREDENTIALS = True
 
 REST_FRAMEWORK = {
