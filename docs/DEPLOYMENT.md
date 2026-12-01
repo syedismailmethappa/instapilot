@@ -44,6 +44,21 @@ The API requires a persistent `DATABASE_URL`; production settings reject SQLite
 to prevent accounts and other data from disappearing on redeploy. Accounts
 created in an earlier SQLite-backed deployment are not transferred automatically.
 
+### Render health and static-site troubleshooting
+
+- The API service is not the website: `GET /` may return 404 by design. Set the
+  Render API service's health check path to `/api/health/`; it should return
+  HTTP 200 with `{"status":"ok","service":"instapilot-ai"}`.
+- A WhiteNoise warning that `/app/staticfiles/` is missing, followed by 404s
+  under `/static/`, means static collection did not run for that deployment.
+  Confirm the API service uses the `dockerCommand` in `render.yaml` and that
+  its deploy logs show `collectstatic` completing. This does not serve the React
+  site; the frontend is a separate Render static-site service.
+- If the frontend hostname reports Render `no-server`, verify the static-site
+  service exists and is live in the Render dashboard, then use that service's
+  assigned URL. Confirm its build succeeds and `VITE_API_ORIGIN` points to the
+  API service URL.
+
 ## Production checklist
 
 1. Set `DJANGO_DEBUG=false` and a strong `DJANGO_SECRET_KEY`.
