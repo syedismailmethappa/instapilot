@@ -46,14 +46,25 @@ created in an earlier SQLite-backed deployment are not transferred automatically
 
 ### Render health and static-site troubleshooting
 
+- If Django is using `db.sqlite3`, the API is not connected to Render
+  PostgreSQL. In the Render dashboard, set `DJANGO_SETTINGS_MODULE` to
+  `config.settings.production` and `DATABASE_URL` to the internal connection
+  string for the Render PostgreSQL database on the API, worker, and beat
+  services. The Blueprint in `render.yaml` configures these references
+  automatically. Verify the API with
+  `python manage.py shell -c "from django.conf import settings; print(settings.DATABASES['default']['ENGINE'])"`
+  and expect `django.db.backends.postgresql`. SQLite data in the old container
+  is not copied into PostgreSQL.
 - The API service is not the website: `GET /` may return 404 by design. Set the
   Render API service's health check path to `/api/health/`; it should return
   HTTP 200 with `{"status":"ok","service":"instapilot-ai"}`.
 - A WhiteNoise warning that `/app/staticfiles/` is missing, followed by 404s
   under `/static/`, means static collection did not run for that deployment.
-  Confirm the API service uses the `dockerCommand` in `render.yaml` and that
-  its deploy logs show `collectstatic` completing. This does not serve the React
-  site; the frontend is a separate Render static-site service.
+  Set Render's Docker Command to `sh /app/start.sh` (do not wrap it in another
+  quoted shell command). The Blueprint and Dockerfile use this script to run
+  migrations, collect static files, seed plans, and start Daphne. Check deploy
+  logs for `collectstatic` completing. This does not serve the React site; the
+  frontend is a separate Render static-site service.
 - If the frontend hostname reports Render `no-server`, verify the static-site
   service exists and is live in the Render dashboard, then use that service's
   assigned URL. Confirm its build succeeds and `VITE_API_ORIGIN` points to the

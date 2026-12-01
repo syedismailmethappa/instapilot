@@ -16,11 +16,7 @@ services:
     region: singapore
     plan: 0.5c-512mb
     healthCheckPath: /api/health/
-    dockerCommand: >-
-      sh -c 'python manage.py migrate --noinput &&
-      python manage.py collectstatic --noinput &&
-      python manage.py seed_plans &&
-      daphne -b 0.0.0.0 -p "$PORT" config.asgi:application'
+    dockerCommand: sh /app/start.sh
     envVars:
       - key: DJANGO_SETTINGS_MODULE
         value: config.settings.production
