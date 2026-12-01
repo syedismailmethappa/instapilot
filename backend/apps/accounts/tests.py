@@ -62,6 +62,34 @@ class AuthFlowTests(APITestCase):
         self.assertEqual(me.status_code, 200)
         self.assertEqual(me.data["email"], "a@example.com")
 
+    def test_public_auth_endpoints_ignore_invalid_bearer_token(self):
+        self.client.credentials(HTTP_AUTHORIZATION="Bearer invalid")
+        registration = self.client.post(
+            "/api/v1/auth/register/",
+            {
+                "email": "stale-token@example.com",
+                "password": "Sup3rSecure!pass",
+                "organization_name": "Stale Token",
+            },
+            format="json",
+        )
+        self.assertEqual(registration.status_code, 201, registration.data)
+
+        password_reset = self.client.post(
+            "/api/v1/auth/password/reset/",
+            {"email": "stale-token@example.com"},
+            format="json",
+        )
+        self.assertEqual(password_reset.status_code, 200, password_reset.data)
+
+        refresh = self.client.post(
+            "/api/v1/auth/token/refresh/",
+            {"refresh": registration.data["refresh"]},
+            format="json",
+        )
+        self.assertEqual(refresh.status_code, 200, refresh.data)
+        self.assertIn("access", refresh.data)
+
     def test_verify_email_token(self):
         self.client.post(
             "/api/v1/auth/register/",
