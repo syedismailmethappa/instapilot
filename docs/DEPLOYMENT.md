@@ -17,18 +17,18 @@ PostgreSQL and Redis ports must not be published on the public internet.
 ## Render Blueprint
 
 1. Connect the repository to Render and deploy the Blueprint from `render.yaml`.
-   It creates the PostgreSQL database, Redis service, API, Celery workers, and
-   static frontend.
+   It creates Redis, the API with a persistent SQLite disk, and the static
+   frontend.
 2. Set `FIELD_ENCRYPTION_KEY` on `instapilot-api` to a valid Fernet key. Generate
    one with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
-   The workers inherit this value from the API service. Do not rotate it after
-   Instagram credentials have been saved unless those credentials are re-encrypted.
+   Do not rotate it after Instagram credentials have been saved unless those
+   credentials are re-encrypted.
 3. Supply the `sync: false` provider secrets in Render. Instagram and Anthropic
    credentials are needed only for those integrations. Configure SMTP
    (`EMAIL_BACKEND`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`,
-   `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, and `DEFAULT_FROM_EMAIL`) on both the
-   API and worker services to deliver verification and password-reset emails;
-   the default console backend does not deliver email externally.
+   `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, and `DEFAULT_FROM_EMAIL`) on the API
+   service to deliver verification and password-reset emails; the default
+   console backend does not deliver email externally.
 4. Confirm the frontend build uses the API service URL from `VITE_API_ORIGIN`.
    The Blueprint wires this value automatically; if configuring services
    manually, set it to `https://<api-service>.onrender.com` before the frontend
@@ -40,23 +40,28 @@ PostgreSQL and Redis ports must not be published on the public internet.
    to pass, then open the frontend and test signup and sign-in. Migrations,
    static collection, and plan seeding run when the API starts.
 6. Configure a custom domain and provider webhooks only after confirming the
-   Render service URLs. Set backups for the Render PostgreSQL database.
+   Render service URLs. Back up the SQLite file from the persistent disk.
 
-The API requires a persistent `DATABASE_URL`; production settings reject SQLite
-to prevent accounts and other data from disappearing on redeploy. Accounts
-created in an earlier SQLite-backed deployment are not transferred automatically.
+The Render SQLite database is configured as
+`sqlite:////var/data/instapilot.sqlite3` on a persistent disk. This needs a plan
+that supports persistent disks and runs as a single API instance. Existing
+separate Celery worker and beat services are omitted because they cannot share
+this disk. Task `.delay()` calls execute synchronously in the API; scheduled
+Celery beat jobs do not run. For full background processing or horizontal
+scaling, use PostgreSQL with separate workers instead. Data in an earlier
+container-local SQLite file is not transferred automatically. The existing
+PostgreSQL resource is retained in the Blueprint but is no longer used by the
+API; back it up before removing it from Render.
 
 ### Render health and static-site troubleshooting
 
-- If Django is using `db.sqlite3`, the API is not connected to Render
-  PostgreSQL. In the Render dashboard, set `DJANGO_SETTINGS_MODULE` to
-  `config.settings.production` and `DATABASE_URL` to the internal connection
-  string for the Render PostgreSQL database on the API, worker, and beat
-  services. The Blueprint in `render.yaml` configures these references
-  automatically. Verify the API with
-  `python manage.py shell -c "from django.conf import settings; print(settings.DATABASES['default']['ENGINE'])"`
-  and expect `django.db.backends.postgresql`. SQLite data in the old container
-  is not copied into PostgreSQL.
+- Confirm Django reports `django.db.backends.sqlite3` and the database path is
+  `/var/data/instapilot.sqlite3`. If it reports another path, verify the Render
+  API service has the `instapilot-sqlite-data` disk mounted at `/var/data` and
+  `DATABASE_URL=sqlite:////var/data/instapilot.sqlite3`.
+- The SQLite database must be on the API service's persistent disk. Do not run
+  separate Celery worker or beat services against SQLite; their filesystems
+  are separate from the API disk.
 - The API service is not the website: `GET /` may return 404 by design. Set the
   Render API service's health check path to `/api/health/`; it should return
   HTTP 200 with `{"status":"ok","service":"instapilot-ai"}`.

@@ -1,3 +1,5 @@
+from pathlib import PurePosixPath
+
 from django.core.exceptions import ImproperlyConfigured
 from cryptography.fernet import Fernet
 
@@ -11,7 +13,15 @@ for required_name in ("DJANGO_SECRET_KEY", "FIELD_ENCRYPTION_KEY", "DATABASE_URL
         raise ImproperlyConfigured(f"{required_name} must be configured in production")
 
 if DATABASES["default"]["ENGINE"] == "django.db.backends.sqlite3":  # noqa: F405
-    raise ImproperlyConfigured("Production must use a persistent database, not SQLite")
+    sqlite_path = PurePosixPath(str(DATABASES["default"]["NAME"]))  # noqa: F405
+    if PurePosixPath("/var/data") not in sqlite_path.parents:
+        raise ImproperlyConfigured(
+            "Production SQLite must be stored on the persistent /var/data disk"
+        )
+    if not CELERY_TASK_ALWAYS_EAGER:  # noqa: F405
+        raise ImproperlyConfigured(
+            "Production SQLite requires CELERY_TASK_ALWAYS_EAGER=true"
+        )
 
 if SECRET_KEY in {"dev-only-change-me", "replace-with-a-long-random-production-secret"}:  # noqa: F405
     raise ImproperlyConfigured("DJANGO_SECRET_KEY must be replaced in production")
