@@ -33,7 +33,9 @@ PostgreSQL and Redis ports must not be published on the public internet.
    The Blueprint wires this value automatically; if configuring services
    manually, set it to `https://<api-service>.onrender.com` before the frontend
    build. `CORS_ALLOWED_ORIGINS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, and
-   `FRONTEND_URL` must match the deployed frontend origin.
+   `FRONTEND_URL` must match the deployed frontend origin. CORS and CSRF entries
+   must be origins only (scheme and hostname), with no trailing slash or path;
+   for example, `https://instapilot-nknd.onrender.com`.
 5. Wait for the API health check at `https://<api-service>.onrender.com/api/health/`
    to pass, then open the frontend and test signup and sign-in. Migrations,
    static collection, and plan seeding run when the API starts.
