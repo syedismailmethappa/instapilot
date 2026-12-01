@@ -17,8 +17,8 @@ PostgreSQL and Redis ports must not be published on the public internet.
 ## Render Blueprint
 
 1. Connect the repository to Render and deploy the Blueprint from `render.yaml`.
-   It creates Redis, the API with a persistent SQLite disk, and the static
-   frontend.
+   It creates Redis, the API, and the static frontend. The API uses an
+   ephemeral SQLite file; no separate database service or paid disk is used.
 2. Set `FIELD_ENCRYPTION_KEY` on `instapilot-api` to a valid Fernet key. Generate
    one with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
    Do not rotate it after Instagram credentials have been saved unless those
@@ -40,28 +40,25 @@ PostgreSQL and Redis ports must not be published on the public internet.
    to pass, then open the frontend and test signup and sign-in. Migrations,
    static collection, and plan seeding run when the API starts.
 6. Configure a custom domain and provider webhooks only after confirming the
-   Render service URLs. Back up the SQLite file from the persistent disk.
+   Render service URLs.
 
 The Render SQLite database is configured as
-`sqlite:////var/data/instapilot.sqlite3` on a persistent disk. This needs a plan
-that supports persistent disks and runs as a single API instance. Existing
-separate Celery worker and beat services are omitted because they cannot share
-this disk. Task `.delay()` calls execute synchronously in the API; scheduled
-Celery beat jobs do not run. For full background processing or horizontal
-scaling, use PostgreSQL with separate workers instead. Data in an earlier
-container-local SQLite file is not transferred automatically. The existing
-PostgreSQL resource is retained in the Blueprint but is no longer used by the
-API; back it up before removing it from Render.
+`sqlite:////app/db.sqlite3` in the API container. This does not survive service
+replacement or redeployment, so registered accounts and other data can be lost.
+Use this only for a temporary demo; use persistent PostgreSQL for real users.
+Separate Celery worker and beat services are omitted because they cannot share
+this SQLite file. Task `.delay()` calls execute synchronously in the API;
+scheduled Celery beat jobs do not run. For full background processing or
+horizontal scaling, use PostgreSQL with separate workers instead.
 
 ### Render health and static-site troubleshooting
 
 - Confirm Django reports `django.db.backends.sqlite3` and the database path is
-  `/var/data/instapilot.sqlite3`. If it reports another path, verify the Render
-  API service has the `instapilot-sqlite-data` disk mounted at `/var/data` and
-  `DATABASE_URL=sqlite:////var/data/instapilot.sqlite3`.
-- The SQLite database must be on the API service's persistent disk. Do not run
-  separate Celery worker or beat services against SQLite; their filesystems
-  are separate from the API disk.
+  `/app/db.sqlite3`, configured by `DATABASE_URL=sqlite:////app/db.sqlite3`.
+- This SQLite file is ephemeral. Do not use it for production accounts or data
+  that must survive a Render service replacement or redeployment.
+- Do not run separate Celery worker or beat services against SQLite; their
+  filesystems are separate from the API container.
 - The API service is not the website: `GET /` may return 404 by design. Set the
   Render API service's health check path to `/api/health/`; it should return
   HTTP 200 with `{"status":"ok","service":"instapilot-ai"}`.

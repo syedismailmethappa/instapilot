@@ -16,10 +16,6 @@ services:
     region: singapore
     plan: 0.5c-512mb
     healthCheckPath: /api/health/
-    disk:
-      name: instapilot-sqlite-data
-      mountPath: /var/data
-      sizeGB: 1
     dockerCommand: sh /app/start.sh
     envVars:
       - key: DJANGO_SETTINGS_MODULE
@@ -31,7 +27,7 @@ services:
       - key: FIELD_ENCRYPTION_KEY
         sync: false
       - key: DATABASE_URL
-        value: sqlite:////var/data/instapilot.sqlite3
+        value: sqlite:////app/db.sqlite3
       - key: CELERY_TASK_ALWAYS_EAGER
         value: "true"
       - key: CELERY_TASK_EAGER_PROPAGATES
@@ -84,9 +80,9 @@ services:
       - key: INSTAGRAM_WEBHOOK_VERIFY_TOKEN
         sync: false
       - key: INSTAGRAM_GRAPH_API_VERSION
-        value: v22.0
+        value: v22.
       - key: INSTAGRAM_OAUTH_SCOPES
-        value: instagram_business_basic,instagram_business_manage_messages
+        value: c
       - key: ANTHROPIC_API_KEY
         sync: false
       - key: ANTHROPIC_DEFAULT_MODEL
@@ -110,15 +106,4 @@ services:
           type: web
           name: instapilot-api
           envVarKey: RENDER_EXTERNAL_URL
-
-# Retain the existing database resource during the SQLite cutover. The API
-# no longer uses this database; remove it from Render only after confirming
-# its data is backed up or no longer needed.
-databases:
-  - name: instapilot-db
-    databaseName: instapilot
-    user: instapilot
-    postgresMajorVersion: "16"
-    plan: 0.1c-256mb
-    region: singapore
-    ipAllowList: []
+       0
